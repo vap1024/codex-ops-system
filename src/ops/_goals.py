@@ -25,7 +25,7 @@ class Goal:
 
 _HEADING = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$")
 _FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
-_ITEM = re.compile(r"^(?:[-+*]|[0-9]+[.)])[ \t]+(.*)$")
+_ITEM = re.compile(r"^(?:[-+*]|[0-9]+[.)])(?:[ \t]+(.*))?$")
 
 
 def iso_date(value: str) -> date:
@@ -46,7 +46,7 @@ def _decisions(lines: list[str], start: int, path: Path) -> tuple[tuple[str, int
     def finish() -> None:
         if current:
             body = "\n".join(current).rstrip()
-            if not body.strip():
+            if not current[0].strip():
                 raise GoalFormatError(f"{path.name}:{current_line}: empty decision item")
             items.append((body, current_line))
             current.clear()
@@ -87,7 +87,7 @@ def _decisions(lines: list[str], start: int, path: Path) -> tuple[tuple[str, int
         item = _ITEM.match(line)
         if item:
             finish()
-            current = [item[1]]
+            current = [item[1] or ""]
             current_line = index + 1
         elif not line.strip():
             if current:

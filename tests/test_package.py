@@ -87,6 +87,34 @@ def test_nested_items_and_continuations_stay_with_parent(goal_factory):
     assert items[1].text == "Choose a reviewer."
 
 
+@pytest.mark.parametrize("marker", ["-", "-   "])
+def test_empty_marker_line_with_continuation_is_rejected(goal_factory, marker):
+    goal = goal_factory(body=(
+        "## Waiting for decision\n"
+        f"{marker}\n"
+        "  Real content on continuation line.\n"
+    ))
+    with pytest.raises(GoalFormatError, match=r"example\.md:8: empty decision item"):
+        collect_decisions(goal.parent)
+
+
+def test_empty_marker_line_without_continuation_is_rejected(goal_factory):
+    goal = goal_factory(body="## Waiting for decision\n-   \n")
+    with pytest.raises(GoalFormatError, match=r"example\.md:8: empty decision item"):
+        collect_decisions(goal.parent)
+
+
+def test_marker_text_with_continuation_keeps_full_text(goal_factory):
+    goal = goal_factory(body=(
+        "## Waiting for decision\n"
+        "- Choose a layout.\n"
+        "  Include the synthetic evidence.\n"
+    ))
+    items = collect_decisions(goal.parent)
+    assert len(items) == 1
+    assert items[0].text == "Choose a layout.\n  Include the synthetic evidence."
+
+
 def test_fenced_headings_and_bullets_are_not_parsed(goal_factory):
     goal = goal_factory(body=(
         "~~~markdown\n## Waiting for decision\n- Example only.\n~~~\n"
